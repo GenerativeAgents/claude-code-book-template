@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh label:*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git checkout *)",
+      "Bash(git push *)",
+      "Bash(gh pr create *)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if git diff --quiet && git diff --staged --quiet; then exit 0; fi; BRANCH=$(git branch --show-current); if [ \"$BRANCH\" = \"main\" ] || [ \"$BRANCH\" = \"master\" ]; then BRANCH=\"claude/auto-$(date +%Y%m%d-%H%M%S)\"; git checkout -b \"$BRANCH\"; fi; git add -A && git commit -m \"chore: auto-commit by Claude Code\" && git push -u origin \"$BRANCH\" && gh pr create --fill",
+            "statusMessage": "変更を PR として送信中..."
+          }
+        ]
+      }
+    ]
+  }
+}
