@@ -1,0 +1,10 @@
+- generic [ref=e3]:
+  - heading "タスク管理" [level=1] [ref=e4]
+  - generic [ref=e5]:
+    - textbox "新しいタスクを入力..." [ref=e6]
+    - button "追加" [ref=e7] [cursor=pointer]
+  - generic [ref=e8]:
+    - button "すべて" [ref=e9] [cursor=pointer]
+    - button "未完了" [ref=e10] [cursor=pointer]
+    - button "完了" [ref=e11] [cursor=pointer]
+  - paragraph [ref=e13]: タスクがありません

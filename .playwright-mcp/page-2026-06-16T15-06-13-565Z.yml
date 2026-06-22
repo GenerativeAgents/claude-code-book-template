@@ -1,0 +1,23 @@
+- generic [ref=e3]:
+  - heading "タスク管理" [level=1] [ref=e4]
+  - generic [ref=e5]:
+    - textbox "新しいタスクを入力..." [ref=e6]
+    - button "追加" [disabled] [ref=e7]
+  - generic [ref=e8]:
+    - button "すべて" [ref=e9] [cursor=pointer]
+    - button "未完了" [ref=e10] [cursor=pointer]
+    - button "完了" [ref=e11] [cursor=pointer]
+  - generic [ref=e12]:
+    - generic [ref=e13]:
+      - checkbox [ref=e14] [cursor=pointer]
+      - generic "編集するにはダブルクリック" [ref=e15]: 牛乳を買う
+      - button "✕" [ref=e16] [cursor=pointer]
+    - generic [ref=e17]:
+      - checkbox [ref=e18] [cursor=pointer]
+      - generic "編集するにはダブルクリック" [ref=e19]: a
+      - button "✕" [ref=e20] [cursor=pointer]
+    - generic [ref=e21]:
+      - checkbox [ref=e22] [cursor=pointer]
+      - generic "編集するにはダブルクリック" [ref=e23]: b
+      - button "✕" [ref=e24] [cursor=pointer]
+  - paragraph [ref=e25]: 0 / 3 件完了

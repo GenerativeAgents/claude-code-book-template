@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>タスク管理</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px;
+    }
+
+    #root { width: 100%; max-width: 520px; }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 24px;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .add-form input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid #dde1e7;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .add-form input:focus { border-color: #4f6ef7; }
+
+    .add-form button {
+      padding: 10px 20px;
+      background: #4f6ef7;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .add-form button:hover:not(:disabled) { background: #3a58e0; }
+    .add-form button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border: 2px solid #dde1e7;
+      border-radius: 20px;
+      background: #fff;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active {
+      background: #4f6ef7;
+      border-color: #4f6ef7;
+      color: #fff;
+    }
+
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      padding: 14px 16px;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+      transition: opacity 0.15s;
+    }
+
+    .task-item.done { opacity: 0.55; }
+
+    .task-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #4f6ef7;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-label {
+      flex: 1;
+      font-size: 1rem;
+      color: #1a1a2e;
+      word-break: break-word;
+      cursor: text;
+    }
+
+    .task-item.done .task-label {
+      text-decoration: line-through;
+      color: #9aa0b0;
+    }
+
+    .task-edit-input {
+      flex: 1;
+      font-size: 1rem;
+      color: #1a1a2e;
+      border: none;
+      border-bottom: 2px solid #4f6ef7;
+      outline: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #c0c5d0;
+      font-size: 1.2rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.15s;
+    }
+
+    .delete-btn:hover { color: #e05050; }
+
+    .empty {
+      text-align: center;
+      color: #9aa0b0;
+      padding: 40px 0;
+      font-size: 0.95rem;
+    }
+
+    .summary {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: #9aa0b0;
+      text-align: right;
+    }
+
+    .error {
+      color: #e05050;
+      font-size: 0.875rem;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="module">
+    import { createElement as h, useState, useEffect, useRef } from 'https://esm.sh/react@18';
+    import { createRoot } from 'https://esm.sh/react-dom@18/client';
+
+    const API = '/api/tasks';
+
+    async function apiFetch(path, options) {
+      const res = await fetch(path, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    function TaskItem({ task, onToggle, onDelete, onEdit }) {
+      const [editing, setEditing] = useState(false);
+      const [draft, setDraft] = useState(task.text);
+      const editRef = useRef(null);
+
+      const startEdit = () => {
+        if (task.done) return;
+        setDraft(task.text);
+        setEditing(true);
+        setTimeout(() => editRef.current?.focus(), 0);
+      };
+
+      const commitEdit = () => {
+        const text = draft.trim();
+        if (text && text !== task.text) onEdit(task.id, text);
+        setEditing(false);
+      };
+
+      const handleKeyDown = e => {
+        if (e.key === 'Enter') commitEdit();
+        if (e.key === 'Escape') setEditing(false);
+      };
+
+      return h('div', { className: 'task-item' + (task.done ? ' done' : '') },
+        h('input', {
+          type: 'checkbox',
+          checked: task.done,
+          onChange: () => onToggle(task.id, task.done),
+        }),
+        editing
+          ? h('input', {
+              ref: editRef,
+              className: 'task-edit-input',
+              value: draft,
+              onChange: e => setDraft(e.target.value),
+              onBlur: commitEdit,
+              onKeyDown: handleKeyDown,
+            })
+          : h('span', { className: 'task-label', onDoubleClick: startEdit, title: '編集するにはダブルクリック' }, task.text),
+        h('button', { className: 'delete-btn', onClick: () => onDelete(task.id) }, '✕'),
+      );
+    }
+
+    function App() {
+      const [tasks, setTasks] = useState([]);
+      const [input, setInput] = useState('');
+      const [filter, setFilter] = useState('all');
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState(null);
+      const inputRef = useRef(null);
+
+      const normalize = t => ({ ...t, done: t.done === 1 });
+
+      useEffect(() => {
+        apiFetch(API)
+          .then(data => setTasks(data.map(normalize)))
+          .catch(() => setError('タスクの読み込みに失敗しました'))
+          .finally(() => setLoading(false));
+      }, []);
+
+      const addTask = async () => {
+        const text = input.trim();
+        if (!text) return;
+        try {
+          const task = await apiFetch(API, { method: 'POST', body: JSON.stringify({ text }) });
+          setTasks(prev => [...prev, normalize(task)]);
+          setInput('');
+          inputRef.current?.focus();
+        } catch {
+          setError('タスクの追加に失敗しました');
+        }
+      };
+
+      const toggleTask = async (id, done) => {
+        try {
+          const updated = await apiFetch(`${API}/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ done: !done }),
+          });
+          setTasks(prev => prev.map(t => t.id === id ? normalize(updated) : t));
+        } catch {
+          setError('更新に失敗しました');
+        }
+      };
+
+      const editTask = async (id, text) => {
+        try {
+          const updated = await apiFetch(`${API}/${id}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ text }),
+          });
+          setTasks(prev => prev.map(t => t.id === id ? normalize(updated) : t));
+        } catch {
+          setError('編集に失敗しました');
+        }
+      };
+
+      const deleteTask = async (id) => {
+        try {
+          await apiFetch(`${API}/${id}`, { method: 'DELETE' });
+          setTasks(prev => prev.filter(t => t.id !== id));
+        } catch {
+          setError('削除に失敗しました');
+        }
+      };
+
+      const filtered = tasks.filter(t => {
+        if (filter === 'active') return !t.done;
+        if (filter === 'done') return t.done;
+        return true;
+      });
+
+      const doneCount = tasks.filter(t => t.done).length;
+      const FILTERS = [['all', 'すべて'], ['active', '未完了'], ['done', '完了']];
+
+      return h('div', null,
+        h('h1', null, 'タスク管理'),
+
+        error && h('p', { className: 'error' }, error),
+
+        h('div', { className: 'add-form' },
+          h('input', {
+            ref: inputRef,
+            type: 'text',
+            placeholder: '新しいタスクを入力...',
+            value: input,
+            onChange: e => setInput(e.target.value),
+            onKeyDown: e => e.key === 'Enter' && addTask(),
+            disabled: loading,
+          }),
+          h('button', { onClick: addTask, disabled: loading || !input.trim() }, '追加'),
+        ),
+
+        h('div', { className: 'filters' },
+          ...FILTERS.map(([key, label]) =>
+            h('button', {
+              key,
+              className: 'filter-btn' + (filter === key ? ' active' : ''),
+              onClick: () => setFilter(key),
+            }, label)
+          )
+        ),
+
+        h('div', { className: 'task-list' },
+          loading
+            ? h('p', { className: 'empty' }, '読み込み中...')
+            : filtered.length === 0
+              ? h('p', { className: 'empty' }, 'タスクがありません')
+              : filtered.map(task =>
+                  h(TaskItem, {
+                    key: task.id,
+                    task,
+                    onToggle: toggleTask,
+                    onDelete: deleteTask,
+                    onEdit: editTask,
+                  })
+                )
+        ),
+
+        tasks.length > 0 && h('p', { className: 'summary' }, `${doneCount} / ${tasks.length} 件完了`),
+      );
+    }
+
+    createRoot(document.getElementById('root')).render(h(App, null));
+  </script>
+</body>
+</html>

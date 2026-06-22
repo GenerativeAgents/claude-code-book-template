@@ -1,0 +1,14 @@
+{
+    "mcpServers":{
+        "playright":{
+            "command": "npx",
+            "args": [
+                "@playwright/mcp@latest", 
+                "--browser", 
+                "chromium",
+                "--isolated",
+                "--no-sandbox"
+            ]
+        }
+    }
+}

@@ -1,0 +1,7 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]: "スコア: 0"
+    - generic [ref=e4]: "残機: 3"
+    - generic [ref=e5]: "レベル: 1"
+  - generic [ref=e7]: ← → キーまたはマウスでパドルを操作
+  - button "スタート" [ref=e8] [cursor=pointer]
