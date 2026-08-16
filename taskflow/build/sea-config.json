@@ -1,0 +1,5 @@
+{
+  "main": "bin/devtask.js",
+  "output": "build/devtask.blob",
+  "disableExperimentalSEAWarning": true
+}
