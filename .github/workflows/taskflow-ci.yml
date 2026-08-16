@@ -1,0 +1,26 @@
+name: taskflow CI
+
+on:
+  push:
+    branches: [main]
+    paths: ['taskflow/**']
+  pull_request:
+    paths: ['taskflow/**']
+
+jobs:
+  lint-typecheck-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: taskflow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: taskflow/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
